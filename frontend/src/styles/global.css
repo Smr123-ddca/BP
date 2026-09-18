@@ -1,0 +1,69 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  background-color: #1a1a1a;
+  color: white;
+  font-family: sans-serif;
+  overflow: hidden;
+  /* Prevent scrollbars caused by scaling */
+}
+
+/* App shell just holds the game and UI */
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* 
+  The Game Container is purely a structural wrapper. 
+  By setting it to 100% width and height, it occupies the whole window.
+  Phaser's CENTER_BOTH will automatically adjust the canvas margins to center it.
+*/
+.game-container {
+  width: 100%;
+  height: 100%;
+}
+
+.game-container canvas {
+  /* Prevent blurring for pixel art */
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.debug-layer {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid lime;
+  border-radius: 4px;
+  padding: 10px;
+  color: lime;
+  font-family: monospace;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.debug-layer h3 {
+  margin-bottom: 5px;
+  font-size: 14px;
+}
+
+.debug-layer p {
+  font-size: 12px;
+  margin: 2px 0;
+}

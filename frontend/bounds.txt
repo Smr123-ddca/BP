@@ -1,0 +1,8 @@
+Dimensions: 1312x1199
+Row blocks:
+Y: 1 to 1198 (Height: 1197)
+Col blocks:
+X: 15 to 644 (Width: 629)
+X: 645 to 646 (Width: 1)
+X: 655 to 828 (Width: 173)
+X: 831 to 1296 (Width: 465)
