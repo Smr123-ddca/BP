@@ -2,34 +2,31 @@ import Phaser from 'phaser';
 
 export default class Player extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y) {
-        super(scene, x, y, 'shriya');
+        super(scene, x, y, 'tanisha');
         scene.add.existing(this);
         scene.physics.add.existing(this);
 
         this.body.setCollideWorldBounds(true);
 
-        // Scale character to ~48-64 logical pixels height
-        // Since frame is 207 tall, scaling by 0.3 yields ~62 pixels.
-        this.setScale(0.3);
+        // Scale the character to achieve ~48-64 logical pixels height
+        // Frame is 314px tall. 314 * 0.22 ≈ 69px (which visually accounts for ~15-30px padding => ~55px)
+        this.setScale(0.22);
 
-        // Set physics body size to focus purely on the feet area
-        // The visual frame is 328x207. 
-        // Let's create a bounding box of roughly 100x60 around the feet in the unscaled frame space.
-        // 328/2 = 164. Offset to center X.
-        // 207 - 60 = 147. Offset to bottom Y.
-        this.body.setSize(100, 60);
-        this.body.setOffset(114, 140);
+        // Configure origin to comfortably center the bottom-heavy sprite representation 
+        // Origin 0.9 corresponds to local Y = 282.6 (where feet rest inside the 314x314 box)
+        this.setOrigin(0.5, 0.9);
 
-        // Assure drawing depth is sufficient to stay above grid 
+        // Apply strict physics bounding mapping only the feet space (approximate)
+        this.body.setSize(60, 30);
+        // Anchor the physics body directly at the physical bottom (X: 157 - 30, Y: 282 - 15)
+        this.body.setOffset(127, 267);
+
         this.setDepth(10);
-
         this.speed = 160;
         this.facing = 'down';
 
-        // Set starting animation
-        this.play('idle-down');
+        this.setFrame(0); // Idle down mapping
 
-        // Setup input
         this.cursors = scene.input.keyboard.createCursorKeys();
         this.wasd = scene.input.keyboard.addKeys({
             up: Phaser.Input.Keyboard.KeyCodes.W,
@@ -47,36 +44,44 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         const left = this.cursors.left.isDown || this.wasd.left.isDown;
         const right = this.cursors.right.isDown || this.wasd.right.isDown;
 
-        let isMoving = false;
+        // 1. INPUT -> VELOCITY
+        if (left) this.body.setVelocityX(-this.speed);
+        else if (right) this.body.setVelocityX(this.speed);
 
-        if (up) {
-            this.body.setVelocityY(-this.speed);
-            this.facing = 'up';
-            isMoving = true;
-        } else if (down) {
-            this.body.setVelocityY(this.speed);
-            this.facing = 'down';
-            isMoving = true;
-        }
+        if (up) this.body.setVelocityY(-this.speed);
+        else if (down) this.body.setVelocityY(this.speed);
 
-        if (left) {
-            this.body.setVelocityX(-this.speed);
-            this.facing = 'left';
-            isMoving = true;
-        } else if (right) {
-            this.body.setVelocityX(this.speed);
-            this.facing = 'right';
-            isMoving = true;
-        }
-
-        // Normalize diagonal movement speed
         this.body.velocity.normalize().scale(this.speed);
 
-        // Update animations based on movement state
-        if (isMoving) {
-            this.play(`walk-${this.facing}`, true);
+        // 2. VELOCITY -> FACING
+        const vx = this.body.velocity.x;
+        const vy = this.body.velocity.y;
+
+        if (vx !== 0 || vy !== 0) {
+            // Apply priority. Allow Math.abs(vx) > Math.abs(vy) with a tiny float epsilon
+            // so exact diagonals systematically default to Vertical.
+            if (Math.abs(vx) > Math.abs(vy) + 0.1) {
+                if (vx > 0) this.facing = 'right';
+                else if (vx < 0) this.facing = 'left';
+            } else {
+                if (vy > 0) this.facing = 'down';
+                else if (vy < 0) this.facing = 'up';
+            }
+
+            // 3. FACING -> ANIMATION (ONLY CHANGE IF DIFFERENT)
+            const desiredAnim = `tanisha-walk-${this.facing}`;
+            if (!this.anims.isPlaying || this.anims.currentAnim.key !== desiredAnim) {
+                this.play(desiredAnim);
+            }
         } else {
-            this.play(`idle-${this.facing}`, true);
+            // STOPPED -> IDLE
+            this.anims.stop();
+            switch (this.facing) {
+                case 'down': this.setFrame(0); break;
+                case 'left': this.setFrame(4); break;
+                case 'right': this.setFrame(8); break;
+                case 'up': this.setFrame(12); break;
+            }
         }
     }
 }

@@ -33,11 +33,14 @@ function App() {
             {debugMode && (
                 <div className="debug-layer">
                     <h3>DEV MODE</h3>
+                    <p>PLAYER: TANISHA</p>
                     <p>Scene: GameScene</p>
                     <p>Player X: {playerState.x}</p>
                     <p>Player Y: {playerState.y}</p>
                     <p>Facing: {playerState.facing.toUpperCase()}</p>
                     <p>Speed: {playerState.speed}</p>
+                    <p>Animation: {playerState.animation}</p>
+                    <p>Frame: {playerState.frame}</p>
                     <p>Viewport: 960 × 640</p>
                 </div>
             )}

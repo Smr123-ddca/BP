@@ -24,14 +24,14 @@ export default class InteractionSystem {
     }
 
     addInteractable(x, y, radius, onInteract) {
-        const graphic = this.scene.add.rectangle(x, y, 40, 40, 0xff9900);
+        const graphic = this.scene.add.rectangle(x, y, 40, 40, 0xff9900).setVisible(false);
         graphic.setDepth(5);
         const label = this.scene.add.text(x, y - 10, '?', {
             fontFamily: 'monospace',
             fontSize: '24px',
             color: '#ffffff',
             align: 'center'
-        }).setOrigin(0.5).setDepth(6);
+        }).setOrigin(0.5).setDepth(6).setVisible(false);
         this.interactables.push({ x, y, radius, onInteract, graphic, label });
     }
 
