@@ -26,6 +26,7 @@ export default class GameScene extends Phaser.Scene {
         this.add.image(0, 0, 'common_room_bg').setOrigin(0, 0).setDepth(0);
 
         // 2. Setup Static Collision Group & Debug Graphics
+        this.showDebug = false;
         this.collisionGroup = this.physics.add.staticGroup();
         this.staticDebugGraphics = this.add.graphics()
             .setDepth(1500)
@@ -88,9 +89,12 @@ export default class GameScene extends Phaser.Scene {
             this.showUIText(790, 530, 'Cake Interaction');
         });
 
-        // Setup F1 Debug binding
+        // Setup F1 Debug binding (authoritative owner of debug state)
         this.boundHandleF1 = this.handleF1.bind(this);
         window.addEventListener('keydown', this.boundHandleF1);
+        window.dispatchEvent(new CustomEvent('debug-mode-changed', {
+            detail: { enabled: this.showDebug }
+        }));
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
             window.removeEventListener('keydown', this.boundHandleF1);
         });
@@ -98,6 +102,7 @@ export default class GameScene extends Phaser.Scene {
 
     handleF1(e) {
         if (e.key === 'F1') {
+            e.preventDefault();
             this.showDebug = !this.showDebug;
             if (this.staticDebugGraphics) {
                 this.staticDebugGraphics.setVisible(this.showDebug);
@@ -108,35 +113,16 @@ export default class GameScene extends Phaser.Scene {
                     this.playerDebugGraphics.clear();
                 }
             }
+            window.dispatchEvent(new CustomEvent('debug-mode-changed', {
+                detail: { enabled: this.showDebug }
+            }));
+            if (this.showDebug && this.player) {
+                this.dispatchPlayerDebugState();
+            }
         }
     }
 
-    showUIText(x, y, message) {
-        const text = this.add.text(x, y, message, {
-            fontFamily: 'monospace',
-            fontSize: '14px',
-            color: '#00ff00',
-            backgroundColor: '#000000'
-        }).setOrigin(0.5).setDepth(1300);
-        this.time.delayedCall(1500, () => text.destroy());
-    }
-
-    update(time) {
-        this.player.update(time);
-        this.interactionSystem.update();
-
-        if (this.showDebug && this.playerDebugGraphics) {
-            const body = this.player.body;
-            this.playerDebugGraphics.clear();
-            this.playerDebugGraphics.lineStyle(2, 0x00ff00, 1);
-            this.playerDebugGraphics.fillStyle(0x00ff00, 0.25);
-            this.playerDebugGraphics.fillRect(body.x, body.y, body.width, body.height);
-            this.playerDebugGraphics.strokeRect(body.x, body.y, body.width, body.height);
-            // Draw player origin/depth anchor point
-            this.playerDebugGraphics.fillStyle(0xffffff, 1);
-            this.playerDebugGraphics.fillCircle(this.player.x, this.player.y, 2);
-        }
-
+    dispatchPlayerDebugState() {
         window.dispatchEvent(new CustomEvent('player-debug-state', {
             detail: {
                 x: Math.round(this.player.x),
@@ -149,5 +135,35 @@ export default class GameScene extends Phaser.Scene {
                 frame: this.player.frame ? this.player.frame.name : -1
             }
         }));
+    }
+
+    showUIText(x, y, message) {
+        const text = this.add.text(x, y, message, {
+            fontFamily: 'monospace',
+            fontSize: '14px',
+            color: '#00ff00',
+            backgroundColor: '#000000'
+        }).setOrigin(0.5).setDepth(1300);
+        this.time.delayedCall(1500, () => text.destroy());
+    }
+
+    update(time, delta) {
+        this.player.update(time, delta);
+        this.interactionSystem.update();
+
+        if (this.showDebug) {
+            if (this.playerDebugGraphics) {
+                const body = this.player.body;
+                this.playerDebugGraphics.clear();
+                this.playerDebugGraphics.lineStyle(2, 0x00ff00, 1);
+                this.playerDebugGraphics.fillStyle(0x00ff00, 0.25);
+                this.playerDebugGraphics.fillRect(body.x, body.y, body.width, body.height);
+                this.playerDebugGraphics.strokeRect(body.x, body.y, body.width, body.height);
+                // Draw player origin/depth anchor point
+                this.playerDebugGraphics.fillStyle(0xffffff, 1);
+                this.playerDebugGraphics.fillCircle(this.player.x, this.player.y, 2);
+            }
+            this.dispatchPlayerDebugState();
+        }
     }
 }

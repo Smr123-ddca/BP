@@ -15,22 +15,19 @@ function App() {
     });
 
     useEffect(() => {
-        const handleKeyDown = (e) => {
-            if (e.key === 'F1') {
-                e.preventDefault();
-                setDebugMode((prev) => !prev);
-            }
+        const handleDebugModeChanged = (e) => {
+            setDebugMode(Boolean(e.detail?.enabled));
         };
 
         const handlePlayerState = (e) => {
             setPlayerState(e.detail);
         };
 
-        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('debug-mode-changed', handleDebugModeChanged);
         window.addEventListener('player-debug-state', handlePlayerState);
 
         return () => {
-            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('debug-mode-changed', handleDebugModeChanged);
             window.removeEventListener('player-debug-state', handlePlayerState);
         };
     }, []);

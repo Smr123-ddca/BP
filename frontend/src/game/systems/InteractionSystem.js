@@ -5,7 +5,7 @@ export default class InteractionSystem {
     constructor(scene, player) {
         this.scene = scene;
         this.player = player;
-        this.interactables = []; // { x, y, radius, onInteract, graphic }
+        this.interactables = []; // { x, y, radius, onInteract }
 
         // UI indicator (kept at high fixed depth, separate from Y-sorted world objects)
         this.indicator = scene.add.text(0, 0, '[E] Interact', {
@@ -21,18 +21,13 @@ export default class InteractionSystem {
         // Interaction key
         this.interactKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
         this.interactKey.on('down', this.handleInteract, this);
+
+        // Clean up listeners when the scene shuts down
+        scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
     }
 
     addInteractable(x, y, radius, onInteract) {
-        const graphic = this.scene.add.rectangle(x, y, 40, 40, 0xff9900).setVisible(false);
-        graphic.setDepth(5);
-        const label = this.scene.add.text(x, y - 10, '?', {
-            fontFamily: 'monospace',
-            fontSize: '24px',
-            color: '#ffffff',
-            align: 'center'
-        }).setOrigin(0.5).setDepth(6).setVisible(false);
-        this.interactables.push({ x, y, radius, onInteract, graphic, label });
+        this.interactables.push({ x, y, radius, onInteract });
     }
 
     update() {
@@ -61,5 +56,18 @@ export default class InteractionSystem {
         if (this.currentInteractable) {
             this.currentInteractable.onInteract();
         }
+    }
+
+    destroy() {
+        if (this.interactKey) {
+            this.interactKey.off('down', this.handleInteract, this);
+            this.interactKey = null;
+        }
+        if (this.indicator) {
+            this.indicator.destroy();
+            this.indicator = null;
+        }
+        this.interactables = [];
+        this.currentInteractable = null;
     }
 }

@@ -2,7 +2,12 @@ import Phaser from 'phaser';
 import { CHARACTER_SCALE } from '../config/PhaserConfig';
 
 const FOOTSTEP_POOL_SIZE = 12;
-const FOOTSTEP_COOLDOWN_MS = 190;
+const FOOTSTEP_DISTANCE_PX = 26;
+const MAX_SPEED = 160;
+const ACCELERATION = 1400; // px/s^2 (~114ms to reach max speed)
+const DECELERATION = 1800; // px/s^2 (~89ms to stop cleanly)
+const STOP_EPSILON = 4;    // px/s snap-to-zero threshold
+const MOVE_EPSILON = 0.08; // px per frame minimum post-collision displacement
 
 export default class Player extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y) {
@@ -19,12 +24,17 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         this.setOrigin(0.5, 0.94);
 
         // Physics footprint around feet/lower body:
-        // Unscaled 108x54 -> ~28x14 world px at 0.26 scale, anchored at bottom center
+        // Unscaled 108x54 -> ~28x14 world px at 0.26 scale, anchored at bottom center.
+        // Feet pixels across all 4 rows center at x ≈ 155..158 (103 + 54 = 157).
         this.body.setSize(108, 54);
         this.body.setOffset(103, 260);
 
-        this.speed = 160;
+        this.speed = MAX_SPEED;
         this.facing = 'down';
+        this.velX = 0;
+        this.velY = 0;
+        this.prevX = x;
+        this.prevY = y;
 
         // Ground shadow attached to character feet
         this.shadow = scene.add.image(x, y - 2, 'player_shadow')
@@ -43,7 +53,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
                 .setVisible(false);
             this.footstepPool.push(dust);
         }
-        this.lastFootstepTime = 0;
+        this.distanceSinceFootstep = 0;
         this.footstepSide = 1;
 
         this.cursors = scene.input.keyboard.createCursorKeys();
@@ -53,25 +63,27 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
             left: Phaser.Input.Keyboard.KeyCodes.A,
             right: Phaser.Input.Keyboard.KeyCodes.D
         });
+
+        // Evaluate actual movement, animation, footsteps, and depth after physics step
+        scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.postUpdate, this);
     }
 
-    spawnFootstep(vx, vy) {
+    spawnFootstep(dx, dy) {
         const dust = this.footstepPool.find((item) => !item.active);
         if (!dust) return;
 
-        // Alternate left/right foot perpendicular to movement direction
         this.footstepSide *= -1;
-        const isHorizontal = Math.abs(vx) > Math.abs(vy);
-        const offsetX = isHorizontal ? 0 : this.footstepSide * 5;
-        const offsetY = isHorizontal ? this.footstepSide * 3 : 0;
+        const len = Math.hypot(dx, dy) || 1;
+        const dirX = dx / len;
+        const dirY = dy / len;
 
-        // Slightly behind the direction of travel
-        const dirX = vx !== 0 ? Math.sign(vx) : 0;
-        const dirY = vy !== 0 ? Math.sign(vy) : 0;
+        // Perpendicular offset for alternating left/right foot
+        const perpX = -dirY * this.footstepSide * 4;
+        const perpY = dirX * this.footstepSide * 2.5;
 
-        dust.setPosition(this.x + offsetX - dirX * 4, this.y + 2 + offsetY - dirY * 2);
+        dust.setPosition(this.x + perpX - dirX * 4, this.y - 1 + perpY - dirY * 2);
         dust.setScale(0.9);
-        dust.setAlpha(0.65);
+        dust.setAlpha(0.6);
         dust.setDepth(this.y - 2);
         dust.setActive(true);
         dust.setVisible(true);
@@ -80,9 +92,9 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
             targets: dust,
             x: dust.x - dirX * 6,
             y: dust.y - dirY * 4,
-            scale: 1.3,
+            scale: 1.25,
             alpha: 0,
-            duration: 280,
+            duration: 260,
             ease: 'Quad.easeOut',
             onComplete: () => {
                 dust.setActive(false);
@@ -91,34 +103,85 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         });
     }
 
-    update(time = 0) {
-        this.body.setVelocity(0);
+    update(time = 0, delta = 16.67) {
+        const dt = Math.min(delta, 50) / 1000;
 
         const up = this.cursors.up.isDown || this.wasd.up.isDown;
         const down = this.cursors.down.isDown || this.wasd.down.isDown;
         const left = this.cursors.left.isDown || this.wasd.left.isDown;
         const right = this.cursors.right.isDown || this.wasd.right.isDown;
 
-        // 1. INPUT -> VELOCITY
-        if (left) this.body.setVelocityX(-this.speed);
-        else if (right) this.body.setVelocityX(this.speed);
+        let inputX = (right ? 1 : 0) - (left ? 1 : 0);
+        let inputY = (down ? 1 : 0) - (up ? 1 : 0);
 
-        if (up) this.body.setVelocityY(-this.speed);
-        else if (down) this.body.setVelocityY(this.speed);
+        if (inputX !== 0 && inputY !== 0) {
+            const invSqrt2 = Math.SQRT1_2;
+            inputX *= invSqrt2;
+            inputY *= invSqrt2;
+        }
 
-        this.body.velocity.normalize().scale(this.speed);
+        const targetVX = inputX * this.speed;
+        const targetVY = inputY * this.speed;
 
-        // 2. VELOCITY -> FACING & ANIMATION
-        const vx = this.body.velocity.x;
-        const vy = this.body.velocity.y;
+        if (inputX !== 0 || inputY !== 0) {
+            // Accelerate toward target velocity; apply extra responsiveness when reversing
+            const diffX = targetVX - this.velX;
+            const diffY = targetVY - this.velY;
+            const diffLen = Math.hypot(diffX, diffY);
 
-        if (vx !== 0 || vy !== 0) {
-            if (Math.abs(vx) > Math.abs(vy) + 0.1) {
-                if (vx > 0) this.facing = 'right';
-                else if (vx < 0) this.facing = 'left';
+            if (diffLen > 0) {
+                const reversing = (this.velX * targetVX + this.velY * targetVY) < 0;
+                const rate = reversing ? DECELERATION : ACCELERATION;
+                const step = rate * dt;
+
+                if (diffLen <= step) {
+                    this.velX = targetVX;
+                    this.velY = targetVY;
+                } else {
+                    this.velX += (diffX / diffLen) * step;
+                    this.velY += (diffY / diffLen) * step;
+                }
+            }
+        } else {
+            // Decelerate smoothly toward zero when no directional input is held
+            const currentSpeed = Math.hypot(this.velX, this.velY);
+            const drop = DECELERATION * dt;
+
+            if (currentSpeed <= drop || currentSpeed <= STOP_EPSILON) {
+                this.velX = 0;
+                this.velY = 0;
             } else {
-                if (vy > 0) this.facing = 'down';
-                else if (vy < 0) this.facing = 'up';
+                const scale = (currentSpeed - drop) / currentSpeed;
+                this.velX *= scale;
+                this.velY *= scale;
+            }
+        }
+
+        this.body.setVelocity(this.velX, this.velY);
+
+        // Snapshot pre-step position so postUpdate measures actual post-collision displacement
+        this.prevX = this.x;
+        this.prevY = this.y;
+    }
+
+    postUpdate() {
+        if (!this.active || !this.body) return;
+
+        // Sync internal velocity state with Arcade Physics post-collision blocked flags
+        if (this.body.blocked.left && this.velX < 0) this.velX = 0;
+        if (this.body.blocked.right && this.velX > 0) this.velX = 0;
+        if (this.body.blocked.up && this.velY < 0) this.velY = 0;
+        if (this.body.blocked.down && this.velY > 0) this.velY = 0;
+
+        const dx = this.x - this.prevX;
+        const dy = this.y - this.prevY;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > MOVE_EPSILON) {
+            if (Math.abs(dx) > Math.abs(dy) + 0.05) {
+                this.facing = dx > 0 ? 'right' : 'left';
+            } else {
+                this.facing = dy > 0 ? 'down' : 'up';
             }
 
             const desiredAnim = `tanisha-walk-${this.facing}`;
@@ -126,13 +189,14 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
                 this.play(desiredAnim);
             }
 
-            if (time - this.lastFootstepTime >= FOOTSTEP_COOLDOWN_MS) {
-                this.lastFootstepTime = time;
-                this.spawnFootstep(vx, vy);
+            this.distanceSinceFootstep += dist;
+            if (this.distanceSinceFootstep >= FOOTSTEP_DISTANCE_PX) {
+                this.distanceSinceFootstep %= FOOTSTEP_DISTANCE_PX;
+                this.spawnFootstep(dx, dy);
             }
         } else {
             this.anims.stop();
-            this.lastFootstepTime = 0;
+            this.distanceSinceFootstep = 0;
             switch (this.facing) {
                 case 'down': this.setFrame(0); break;
                 case 'left': this.setFrame(4); break;
@@ -141,13 +205,16 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
             }
         }
 
-        // 3. Y-BASED DEPTH & SHADOW SYNC
+        // Y-based depth & shadow sync after physics step
         this.setDepth(this.y);
         this.shadow.setPosition(this.x, this.y - 2);
         this.shadow.setDepth(this.y - 1);
     }
 
     destroy(fromScene) {
+        if (this.scene && this.scene.events) {
+            this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.postUpdate, this);
+        }
         if (this.shadow) {
             this.shadow.destroy();
             this.shadow = null;
