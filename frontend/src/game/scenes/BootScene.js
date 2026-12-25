@@ -3,10 +3,20 @@ import Phaser from 'phaser';
 import tanishaSprite from '../../assets/characters/tanisha/tanisha_runtime.png';
 import commonRoomBg from '../../assets/environments/common_room/common_room_bg.png';
 
+import overlayBirthdayTableTopChairs from '../../assets/environments/common_room/overlays/birthday_table_top_chairs.png';
 import overlayBirthdayTable from '../../assets/environments/common_room/overlays/birthday_table.png';
 import overlayCafeCounter from '../../assets/environments/common_room/overlays/cafe_counter.png';
-import overlaySofaLounge from '../../assets/environments/common_room/overlays/sofa_lounge.png';
+import overlayCafeChalkboard from '../../assets/environments/common_room/overlays/cafe_chalkboard.png';
+import overlaySofaHorizBack from '../../assets/environments/common_room/overlays/sofa_horiz_back.png';
+import overlaySofaVertArm from '../../assets/environments/common_room/overlays/sofa_vert_arm.png';
 import overlayCoffeeTable from '../../assets/environments/common_room/overlays/coffee_table.png';
+import overlayLoungePoufBotL from '../../assets/environments/common_room/overlays/lounge_pouf_bot_l.png';
+import overlayLoungePoufBotR from '../../assets/environments/common_room/overlays/lounge_pouf_bot_r.png';
+import overlayLoungePoufRight from '../../assets/environments/common_room/overlays/lounge_pouf_right.png';
+import overlayPhotoBalloons from '../../assets/environments/common_room/overlays/photo_balloons.png';
+import overlayPhotoSayCheeseCamera from '../../assets/environments/common_room/overlays/photo_saycheese_camera.png';
+import overlayEntrancePillarLeft from '../../assets/environments/common_room/overlays/entrance_pillar_left.png';
+import overlayEntrancePillarRight from '../../assets/environments/common_room/overlays/entrance_pillar_right.png';
 import overlayLaptopDesk from '../../assets/environments/common_room/overlays/laptop_desk.png';
 import overlayRoundTable from '../../assets/environments/common_room/overlays/round_table.png';
 import overlayGiftShelves from '../../assets/environments/common_room/overlays/gift_shelves.png';
@@ -25,10 +35,20 @@ export default class BootScene extends Phaser.Scene {
         this.load.image('common_room_bg', commonRoomBg);
 
         // Foreground occlusion overlays extracted from common_room_bg.png
+        this.load.image('overlay_birthday_table_top_chairs', overlayBirthdayTableTopChairs);
         this.load.image('overlay_birthday_table', overlayBirthdayTable);
         this.load.image('overlay_cafe_counter', overlayCafeCounter);
-        this.load.image('overlay_sofa_lounge', overlaySofaLounge);
+        this.load.image('overlay_cafe_chalkboard', overlayCafeChalkboard);
+        this.load.image('overlay_sofa_horiz_back', overlaySofaHorizBack);
+        this.load.image('overlay_sofa_vert_arm', overlaySofaVertArm);
         this.load.image('overlay_coffee_table', overlayCoffeeTable);
+        this.load.image('overlay_lounge_pouf_bot_l', overlayLoungePoufBotL);
+        this.load.image('overlay_lounge_pouf_bot_r', overlayLoungePoufBotR);
+        this.load.image('overlay_lounge_pouf_right', overlayLoungePoufRight);
+        this.load.image('overlay_photo_balloons', overlayPhotoBalloons);
+        this.load.image('overlay_photo_saycheese_camera', overlayPhotoSayCheeseCamera);
+        this.load.image('overlay_entrance_pillar_left', overlayEntrancePillarLeft);
+        this.load.image('overlay_entrance_pillar_right', overlayEntrancePillarRight);
         this.load.image('overlay_laptop_desk', overlayLaptopDesk);
         this.load.image('overlay_round_table', overlayRoundTable);
         this.load.image('overlay_gift_shelves', overlayGiftShelves);

@@ -65,12 +65,23 @@ export const commonRoomCollision = {
 };
 
 // Foreground occlusion overlays: { key, x, y, sortY }
+// Sorted by each object's ground-contact Y so feet-based depth (player.y) occludes naturally.
 export const commonRoomOverlays = [
+    { key: 'overlay_photo_balloons', x: 1094, y: 205, sortY: 368 },
+    { key: 'overlay_photo_saycheese_camera', x: 1142, y: 262, sortY: 368 },
+    { key: 'overlay_birthday_table_top_chairs', x: 700, y: 330, sortY: 372 },
     { key: 'overlay_cafe_counter', x: 75, y: 195, sortY: 385 },
+    { key: 'overlay_cafe_chalkboard', x: 354, y: 352, sortY: 422 },
     { key: 'overlay_round_table', x: 1330, y: 370, sortY: 460 },
-    { key: 'overlay_birthday_table', x: 610, y: 350, sortY: 485 },
+    { key: 'overlay_birthday_table', x: 610, y: 365, sortY: 505 },
     { key: 'overlay_laptop_desk', x: 1205, y: 430, sortY: 545 },
-    { key: 'overlay_sofa_lounge', x: 80, y: 525, sortY: 635 },
+    { key: 'overlay_sofa_horiz_back', x: 80, y: 525, sortY: 635 },
     { key: 'overlay_coffee_table', x: 225, y: 675, sortY: 750 },
-    { key: 'overlay_gift_shelves', x: 970, y: 625, sortY: 790 }
+    { key: 'overlay_sofa_vert_arm', x: 80, y: 645, sortY: 770 },
+    { key: 'overlay_gift_shelves', x: 970, y: 625, sortY: 790 },
+    { key: 'overlay_lounge_pouf_right', x: 436, y: 736, sortY: 830 },
+    { key: 'overlay_lounge_pouf_bot_l', x: 188, y: 784, sortY: 840 },
+    { key: 'overlay_lounge_pouf_bot_r', x: 336, y: 780, sortY: 840 },
+    { key: 'overlay_entrance_pillar_left', x: 608, y: 778, sortY: 945 },
+    { key: 'overlay_entrance_pillar_right', x: 842, y: 778, sortY: 945 }
 ];

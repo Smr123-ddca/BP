@@ -123,6 +123,7 @@ export default class GameScene extends Phaser.Scene {
     }
 
     dispatchPlayerDebugState() {
+        const isMovingAnim = this.player.anims && this.player.anims.isPlaying && this.player.anims.currentAnim;
         window.dispatchEvent(new CustomEvent('player-debug-state', {
             detail: {
                 x: Math.round(this.player.x),
@@ -131,7 +132,7 @@ export default class GameScene extends Phaser.Scene {
                 vy: Math.round(this.player.body.velocity.y),
                 facing: this.player.facing,
                 speed: this.player.speed,
-                animation: this.player.anims && this.player.anims.currentAnim ? this.player.anims.currentAnim.key : 'none',
+                animation: isMovingAnim ? this.player.anims.currentAnim.key : `idle (${this.player.facing})`,
                 frame: this.player.frame ? this.player.frame.name : -1
             }
         }));
