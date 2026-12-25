@@ -7,14 +7,14 @@ export default class InteractionSystem {
         this.player = player;
         this.interactables = []; // { x, y, radius, onInteract, graphic }
 
-        // UI indicator
+        // UI indicator (kept at high fixed depth, separate from Y-sorted world objects)
         this.indicator = scene.add.text(0, 0, '[E] Interact', {
             fontFamily: 'monospace',
             fontSize: '12px',
             color: '#ffffff',
             backgroundColor: '#000000',
             padding: { x: 4, y: 2 }
-        }).setOrigin(0.5).setDepth(100).setVisible(false);
+        }).setOrigin(0.5).setDepth(1200).setVisible(false);
 
         this.currentInteractable = null;
 

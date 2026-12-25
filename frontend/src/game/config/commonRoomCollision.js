@@ -1,20 +1,70 @@
+export const COLLISION_DEBUG_COLORS = {
+    walls: 0xff3b30,      // Red
+    table: 0xffcc00,      // Yellow
+    cafe: 0xff9500,       // Orange
+    seating: 0xaf52de,    // Purple
+    furniture: 0x00c7be   // Teal
+};
+
 export const commonRoomCollision = {
-    // Basic boundaries [x, y, width, height]
     walls: [
-        { x: 0, y: 0, w: 1586, h: 220, label: 'Wall_Top' },
-        { x: 0, y: 220, w: 160, h: 772, label: 'Wall_Left' },
-        { x: 1360, y: 220, w: 226, h: 772, label: 'Wall_Right' },
-        { x: 160, y: 880, w: 460, h: 112, label: 'Wall_Bottom_Left' },
-        { x: 920, y: 880, w: 440, h: 112, label: 'Wall_Bottom_Right' }
+        { x: 0, y: 0, w: 500, h: 66, label: 'Wall_Top_Left' },
+        { x: 500, y: 0, w: 580, h: 170, label: 'Wall_Top_Main' },
+        { x: 1080, y: 0, w: 506, h: 130, label: 'Wall_Top_Right' },
+        { x: 0, y: 0, w: 76, h: 500, label: 'Wall_Left_Top' },
+        { x: 0, y: 500, w: 80, h: 492, label: 'Wall_Left_Bot' },
+        { x: 1510, y: 0, w: 76, h: 992, label: 'Wall_Right' },
+        { x: 0, y: 862, w: 620, h: 130, label: 'Wall_Bottom_Left' },
+        { x: 960, y: 862, w: 626, h: 130, label: 'Wall_Bottom_Right' },
+        { x: 615, y: 788, w: 105, h: 178, label: 'Entrance_Pillar_Left' },
+        { x: 850, y: 788, w: 112, h: 178, label: 'Entrance_Pillar_Right' },
+        { x: 620, y: 952, w: 340, h: 40, label: 'Entrance_Porch_Bottom' }
+    ],
+    table: [
+        { x: 616, y: 376, w: 348, h: 132, label: 'Birthday_Table' },
+        { x: 704, y: 334, w: 46, h: 42, label: 'Table_Stool_Top_L' },
+        { x: 822, y: 334, w: 46, h: 42, label: 'Table_Stool_Top_R' },
+        { x: 590, y: 412, w: 32, h: 62, label: 'Table_Stool_L' },
+        { x: 956, y: 412, w: 34, h: 62, label: 'Table_Stool_R' },
+        { x: 674, y: 508, w: 44, h: 52, label: 'Table_Stool_Bot_L' },
+        { x: 770, y: 508, w: 44, h: 52, label: 'Table_Stool_Bot_M' },
+        { x: 864, y: 508, w: 44, h: 52, label: 'Table_Stool_Bot_R' }
+    ],
+    cafe: [
+        { x: 78, y: 68, w: 356, h: 134, label: 'Cafe_Back_Equipment' },
+        { x: 78, y: 256, w: 400, h: 152, label: 'Cafe_Counter_Horiz' },
+        { x: 418, y: 202, w: 60, h: 120, label: 'Cafe_Counter_Vert' },
+        { x: 358, y: 360, w: 66, h: 65, label: 'Cafe_Chalkboard' }
+    ],
+    seating: [
+        { x: 86, y: 540, w: 98, h: 230, label: 'Sofa_Vert' },
+        { x: 86, y: 536, w: 226, h: 106, label: 'Sofa_Horiz' },
+        { x: 232, y: 684, w: 164, h: 82, label: 'Coffee_Table' },
+        { x: 194, y: 788, w: 54, h: 54, label: 'Lounge_Pouf_Bot_L' },
+        { x: 342, y: 784, w: 54, h: 58, label: 'Lounge_Pouf_Bot_R' },
+        { x: 440, y: 658, w: 165, h: 90, label: 'Lounge_Pouf_Right_Top' },
+        { x: 440, y: 748, w: 55, h: 58, label: 'Lounge_Pouf_Right_Bot' }
     ],
     furniture: [
-        // x, y represents top-left coordinate of the block
-        { x: 160, y: 560, w: 320, h: 220, label: 'Cafe' },
-        { x: 670, y: 460, w: 220, h: 120, label: 'Cake_Table' },
-        { x: 860, y: 220, w: 180, h: 140, label: 'Photo_Booth' },
-        { x: 1100, y: 250, w: 260, h: 200, label: 'Lounge' },
-        { x: 1150, y: 550, w: 210, h: 150, label: 'Gifts' },
-        { x: 920, y: 800, w: 150, h: 80, label: 'Bottom_Display_Right' },
-        { x: 420, y: 800, w: 200, h: 80, label: 'Bottom_Display_Left' }
+        { x: 506, y: 170, w: 562, h: 102, label: 'Back_Wall_Shelves' },
+        { x: 1122, y: 124, w: 196, h: 240, label: 'Photo_Booth' },
+        { x: 1096, y: 262, w: 44, h: 112, label: 'Photo_Balloons' },
+        { x: 1142, y: 264, w: 96, h: 110, label: 'Photo_SayCheese_Camera' },
+        { x: 1370, y: 124, w: 140, h: 210, label: 'Right_Dresser' },
+        { x: 1338, y: 376, w: 134, h: 108, label: 'Round_Table_Right' },
+        { x: 1212, y: 440, w: 188, h: 148, label: 'Laptop_Desk' },
+        { x: 1400, y: 554, w: 115, h: 224, label: 'Piano' },
+        { x: 974, y: 636, w: 408, h: 210, label: 'Gift_Shelves' }
     ]
 };
+
+// Foreground occlusion overlays: { key, x, y, sortY }
+export const commonRoomOverlays = [
+    { key: 'overlay_cafe_counter', x: 75, y: 195, sortY: 385 },
+    { key: 'overlay_round_table', x: 1330, y: 370, sortY: 460 },
+    { key: 'overlay_birthday_table', x: 610, y: 350, sortY: 485 },
+    { key: 'overlay_laptop_desk', x: 1205, y: 430, sortY: 545 },
+    { key: 'overlay_sofa_lounge', x: 80, y: 525, sortY: 635 },
+    { key: 'overlay_coffee_table', x: 225, y: 675, sortY: 750 },
+    { key: 'overlay_gift_shelves', x: 970, y: 625, sortY: 790 }
+];

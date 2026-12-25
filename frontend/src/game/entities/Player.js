@@ -1,4 +1,8 @@
 import Phaser from 'phaser';
+import { CHARACTER_SCALE } from '../config/PhaserConfig';
+
+const FOOTSTEP_POOL_SIZE = 12;
+const FOOTSTEP_COOLDOWN_MS = 190;
 
 export default class Player extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y) {
@@ -8,24 +12,39 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
         this.body.setCollideWorldBounds(true);
 
-        // Scale the character to achieve ~48-64 logical pixels height
-        // Frame is 314px tall. 314 * 0.22 ≈ 69px (which visually accounts for ~15-30px padding => ~55px)
-        this.setScale(0.22);
+        // Scale character (~18% larger than 0.22) while preserving 1:1 proportions
+        this.setScale(CHARACTER_SCALE);
 
-        // Configure origin to comfortably center the bottom-heavy sprite representation 
-        // Origin 0.9 corresponds to local Y = 282.6 (where feet rest inside the 314x314 box)
-        this.setOrigin(0.5, 0.9);
+        // Feet rest near the bottom of the 314x314 frame (maxY = 313)
+        this.setOrigin(0.5, 0.94);
 
-        // Apply strict physics bounding mapping only the feet space (approximate)
-        this.body.setSize(60, 30);
-        // Anchor the physics body directly at the physical bottom (X: 157 - 30, Y: 282 - 15)
-        this.body.setOffset(127, 267);
+        // Physics footprint around feet/lower body:
+        // Unscaled 108x54 -> ~28x14 world px at 0.26 scale, anchored at bottom center
+        this.body.setSize(108, 54);
+        this.body.setOffset(103, 260);
 
-        this.setDepth(10);
         this.speed = 160;
         this.facing = 'down';
 
-        this.setFrame(0); // Idle down mapping
+        // Ground shadow attached to character feet
+        this.shadow = scene.add.image(x, y - 2, 'player_shadow')
+            .setOrigin(0.5, 0.5)
+            .setAlpha(0.45)
+            .setDepth(y - 1);
+
+        this.setDepth(y);
+        this.setFrame(0); // Idle down
+
+        // Fixed-size footstep dust pool to avoid allocations and memory leaks
+        this.footstepPool = [];
+        for (let i = 0; i < FOOTSTEP_POOL_SIZE; i++) {
+            const dust = scene.add.image(0, 0, 'footstep_dust')
+                .setActive(false)
+                .setVisible(false);
+            this.footstepPool.push(dust);
+        }
+        this.lastFootstepTime = 0;
+        this.footstepSide = 1;
 
         this.cursors = scene.input.keyboard.createCursorKeys();
         this.wasd = scene.input.keyboard.addKeys({
@@ -36,7 +55,43 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         });
     }
 
-    update() {
+    spawnFootstep(vx, vy) {
+        const dust = this.footstepPool.find((item) => !item.active);
+        if (!dust) return;
+
+        // Alternate left/right foot perpendicular to movement direction
+        this.footstepSide *= -1;
+        const isHorizontal = Math.abs(vx) > Math.abs(vy);
+        const offsetX = isHorizontal ? 0 : this.footstepSide * 5;
+        const offsetY = isHorizontal ? this.footstepSide * 3 : 0;
+
+        // Slightly behind the direction of travel
+        const dirX = vx !== 0 ? Math.sign(vx) : 0;
+        const dirY = vy !== 0 ? Math.sign(vy) : 0;
+
+        dust.setPosition(this.x + offsetX - dirX * 4, this.y + 2 + offsetY - dirY * 2);
+        dust.setScale(0.9);
+        dust.setAlpha(0.65);
+        dust.setDepth(this.y - 2);
+        dust.setActive(true);
+        dust.setVisible(true);
+
+        this.scene.tweens.add({
+            targets: dust,
+            x: dust.x - dirX * 6,
+            y: dust.y - dirY * 4,
+            scale: 1.3,
+            alpha: 0,
+            duration: 280,
+            ease: 'Quad.easeOut',
+            onComplete: () => {
+                dust.setActive(false);
+                dust.setVisible(false);
+            }
+        });
+    }
+
+    update(time = 0) {
         this.body.setVelocity(0);
 
         const up = this.cursors.up.isDown || this.wasd.up.isDown;
@@ -53,13 +108,11 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
         this.body.velocity.normalize().scale(this.speed);
 
-        // 2. VELOCITY -> FACING
+        // 2. VELOCITY -> FACING & ANIMATION
         const vx = this.body.velocity.x;
         const vy = this.body.velocity.y;
 
         if (vx !== 0 || vy !== 0) {
-            // Apply priority. Allow Math.abs(vx) > Math.abs(vy) with a tiny float epsilon
-            // so exact diagonals systematically default to Vertical.
             if (Math.abs(vx) > Math.abs(vy) + 0.1) {
                 if (vx > 0) this.facing = 'right';
                 else if (vx < 0) this.facing = 'left';
@@ -68,14 +121,18 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
                 else if (vy < 0) this.facing = 'up';
             }
 
-            // 3. FACING -> ANIMATION (ONLY CHANGE IF DIFFERENT)
             const desiredAnim = `tanisha-walk-${this.facing}`;
             if (!this.anims.isPlaying || this.anims.currentAnim.key !== desiredAnim) {
                 this.play(desiredAnim);
             }
+
+            if (time - this.lastFootstepTime >= FOOTSTEP_COOLDOWN_MS) {
+                this.lastFootstepTime = time;
+                this.spawnFootstep(vx, vy);
+            }
         } else {
-            // STOPPED -> IDLE
             this.anims.stop();
+            this.lastFootstepTime = 0;
             switch (this.facing) {
                 case 'down': this.setFrame(0); break;
                 case 'left': this.setFrame(4); break;
@@ -83,5 +140,22 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
                 case 'up': this.setFrame(12); break;
             }
         }
+
+        // 3. Y-BASED DEPTH & SHADOW SYNC
+        this.setDepth(this.y);
+        this.shadow.setPosition(this.x, this.y - 2);
+        this.shadow.setDepth(this.y - 1);
+    }
+
+    destroy(fromScene) {
+        if (this.shadow) {
+            this.shadow.destroy();
+            this.shadow = null;
+        }
+        if (this.footstepPool) {
+            this.footstepPool.forEach((dust) => dust.destroy());
+            this.footstepPool = [];
+        }
+        super.destroy(fromScene);
     }
 }

@@ -3,7 +3,16 @@ import GameContainer from '../components/GameContainer';
 
 function App() {
     const [debugMode, setDebugMode] = useState(false);
-    const [playerState, setPlayerState] = useState({ x: 0, y: 0, facing: 'down', speed: 160 });
+    const [playerState, setPlayerState] = useState({
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        facing: 'down',
+        speed: 160,
+        animation: 'none',
+        frame: 0
+    });
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -37,6 +46,7 @@ function App() {
                     <p>Scene: GameScene</p>
                     <p>Player X: {playerState.x}</p>
                     <p>Player Y: {playerState.y}</p>
+                    <p>Velocity: ({playerState.vx}, {playerState.vy})</p>
                     <p>Facing: {playerState.facing.toUpperCase()}</p>
                     <p>Speed: {playerState.speed}</p>
                     <p>Animation: {playerState.animation}</p>

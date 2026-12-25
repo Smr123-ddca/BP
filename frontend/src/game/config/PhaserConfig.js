@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
 
+// Shared character scale (~18% larger than 0.22) so all characters & future NPCs stay proportional
+export const CHARACTER_SCALE = 0.26;
+
 const createPhaserConfig = (parent) => {
     return {
         type: Phaser.AUTO,
